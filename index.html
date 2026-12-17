@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تسجيل المشروبات</title>
+<meta name="claude:search" content="جدول لتسجيل طلبات المشروبات شبه شيت الإكسيل: كود من 4 أرقام، الاسم، المشروب، العدد. فيه قائمة أدمن لتحديد سعر كل مشروب وملخص الحساب، والأسعار والتعديل للأدمن بس. بالعربي، مناسب للمكاتب والكافيهات (قائمة طلبات / order sheet).">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--ink:#2b2118;--mut:#7a6b5d;--line:#e4dacd;--acc:#8a4b1f;--acc2:#f3e6d8;--ok:#2f7d4f;--bad:#b3361f;--head:#efe3d3}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1511;--card:#241d17;--ink:#f1e8dd;--mut:#a89a8a;--line:#3b3027;--acc:#e0a06a;--acc2:#3a2c20;--ok:#6fc490;--bad:#ff8b73;--head:#31261c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 80px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}
+.badge{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--acc2);color:var(--acc);font-weight:600}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+.warn{background:var(--acc2);color:var(--ink);padding:10px 12px;border-radius:10px;font-size:14px;margin-bottom:12px}
+.form{display:grid;grid-template-columns:110px 1fr 80px auto;gap:8px;align-items:end}
+.form label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:3px;min-width:0}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:0}
+button.main{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;height:42px}
+button.main:disabled{opacity:.5;cursor:not-allowed}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
+@media(max-width:640px){.form{grid-template-columns:1fr 1fr}.form .wide{grid-column:1/-1}}
+.sheet{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);max-height:60vh}
+table{border-collapse:collapse;width:100%;min-width:480px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+th{background:var(--head);position:sticky;top:0;font-size:13px;z-index:1}
+tbody tr:nth-child(even){background:color-mix(in srgb,var(--head) 35%,transparent)}
+td.n,th.n{text-align:center;width:44px;color:var(--mut)}
+td.num{text-align:center}
+td input{padding:4px 6px;border-radius:5px}
+tfoot td{font-weight:700;background:var(--head)}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+.sm{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:3px 9px;font:inherit;font-size:13px;cursor:pointer;margin-inline-start:4px}
+.sm.bad{color:var(--bad);border-color:var(--bad)}
+.menu-row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.menu-add{display:grid;grid-template-columns:1fr 110px auto;gap:8px;margin-top:12px}
+.p-row,.p-add{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center}.p-row{padding:6px 0;border-bottom:1px solid var(--line)}.p-add{margin-top:12px}.who{font-size:14px;margin-top:8px;min-height:20px;color:var(--ok);font-weight:600}.who.no{color:var(--bad)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;font-size:14px;z-index:9;max-width:90vw}
+.status{font-size:13px;color:var(--mut);margin-bottom:8px}
+[hidden]{display:none!important}
+</style>
+<div class="wrap">
+  <header><h1>☕ تسجيل المشروبات</h1><span style="display:flex;gap:8px;align-items:center"><span class="badge" id="role">...</span><button class="sm" id="lock">🔒 دخول الأدمن</button></span></header>
+  <div class="card" id="gate" hidden>
+    <h2>دخول الأدمن</h2>
+    <div style="display:flex;gap:8px"><input id="adm-pass" type="password" placeholder="كلمة السر" autocomplete="off"><button class="main" id="adm-go">دخول</button></div>
+    <div class="err" id="adm-err" role="alert"></div>
+  </div>
+  <div class="status" id="status">بيحمّل البيانات…</div>
+  <div class="tabs" id="tabs" hidden>
+    <button id="t-orders" aria-selected="true">الطلبات</button>
+    <button id="t-admin" aria-selected="false">قائمة الأدمن</button>
+  </div>
+
+  <section id="v-orders">
+    <div class="warn" id="ro" hidden>إنت داخل بصلاحية مشاهدة بس. اطلب من الأدمن يدّيك صلاحية «Contributor» عشان تقدر تسجّل طلب.</div>
+    <div class="card" id="formcard">
+      <h2>طلب جديد</h2>
+      <div class="form">
+        <label>الكود (4 أرقام)<input id="f-code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label>
+        <label>المشروب<select id="f-drink"></select></label>
+        <label>العدد<input id="f-qty" type="number" min="1" max="99" value="1" inputmode="numeric"></label>
+        <button class="main" id="add">إضافة</button>
+      </div>
+      <div class="who" id="who"></div>
+      <div class="err" id="err" role="alert"></div>
+    </div>
+    <div class="sheet"><table id="tbl"></table></div>
+  </section>
+
+  <section id="v-admin" hidden>
+    <div class="warn">الأسعار والتعديل والحذف ظاهرين للأدمن بس. باقي الناس بيشوفوا الكود والاسم والمشروب والعدد من غير أي سعر.</div>
+    <div class="card">
+      <h2>الأشخاص (الكود والاسم)</h2>
+      <div id="people"></div>
+      <div class="p-add">
+        <input id="p-code" inputmode="numeric" maxlength="4" placeholder="الكود" autocomplete="off">
+        <input id="p-name" placeholder="الاسم" maxlength="40" autocomplete="off">
+        <button class="main" id="p-add">إضافة</button>
+      </div>
+      <div class="err" id="p-err" role="alert"></div>
+      <p class="note">الناس بتكتب الكود بس في الطلب، والاسم بيظهر لوحده.</p>
+    </div>
+    <div class="card">
+      <h2>المشروبات والأسعار</h2>
+      <div id="menu"></div>
+      <div class="menu-add">
+        <input id="m-name" placeholder="اسم المشروب" maxlength="40" autocomplete="off">
+        <input id="m-price" type="number" min="0" step="0.5" placeholder="السعر" inputmode="decimal">
+        <button class="main" id="m-add">إضافة</button>
+      </div>
+      <div class="err" id="m-err" role="alert"></div>
+    </div>
+    <div class="card">
+      <h2>ملخص الحساب</h2>
+      <div class="sheet"><table id="sum"></table></div>
+      <p class="note">ملخص بحسب الطلبات الحالية. لو مشروب مالوش سعر هيتحسب بصفر لحد ما تحدد سعره.</p>
+    </div>
+    <div class="card">
+      <h2>تصفير الجدول</h2>
+      <p class="note" style="margin:0 0 10px">بيمسح كل الطلبات عشان تبدأ يوم جديد. القائمة والأسعار بتفضل زي ما هي.</p>
+      <button class="sm bad" id="clear">مسح كل الطلبات</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const $=id=>document.getElementById(id);
+function el(tag,a,...kids){const e=document.createElement(tag);for(const k in a||{}){const v=a[k];if(k==='class')e.className=v;else if(k==='value')e.value=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,'');else if(v!==false&&v!=null)e.setAttribute(k,v)}for(const c of kids.flat())if(c!=null)e.append(c);return e}
+const S={menu:{},prices:{},orders:{},people:{},editing:null,pending:false,tab:'orders',got:{}};
+const ADMIN_PASS='1245';
+let db=null,uid=null,isAdmin=false,editorOK=false,unsubPrices=null,canWrite=false,queue=Promise.resolve(),tt;
+const pname=r=>S.people[r.code]||r.name||'—';
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('ar-EG');
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
+function run(fn){queue=queue.then(fn).catch(e=>toast('حصلت مشكلة في الحفظ: '+(e&&e.code||'خطأ')));return queue}
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const nameToPrice=()=>{const m={};for(const id in S.menu){const p=S.prices[id];m[S.menu[id]]=typeof p==='number'?p:0}return m};
+function allRows(){const out=[];for(const o in S.orders)for(const r of S.orders[o])out.push({...r,owner:o});return out.sort((a,b)=>(a.ts||0)-(b.ts||0))}
+
+/* ---------- writes ---------- */
+async function mutate(owner,fn){const ref=db.doc('orders/'+owner);const s=await ref.get();const rows=s.exists?(s.data().rows||[]):[];await ref.set({rows:fn(rows)})}
+const addRow=r=>run(()=>mutate(uid,rows=>[...rows,r]));
+const editRow=(owner,id,patch)=>run(()=>mutate(owner,rows=>rows.map(r=>r.id===id?{...r,...patch}:r)));
+const delRow=(owner,id)=>run(()=>mutate(owner,rows=>rows.filter(r=>r.id!==id)));
+
+/* ---------- render ---------- */
+function renderForm(){
+  const sel=$('f-drink'),cur=sel.value,names=Object.values(S.menu).sort((a,b)=>a.localeCompare(b,'ar'));
+  const sig=names.join('|');
+  if(sel.dataset.sig!==sig){
+    sel.replaceChildren(...(names.length?names.map(n=>el('option',{value:n},n)):[el('option',{value:''},'لسه مفيش مشروبات — الأدمن يضيفها')]));
+    sel.dataset.sig=sig;if(names.includes(cur))sel.value=cur;
+  }
+  const dis=!canWrite||!names.length;
+  for(const i of ['f-code','f-drink','f-qty','add'])$(i).disabled=dis;
+  $('ro').hidden=canWrite;
+  updateWho();
+}
+function updateWho(){const c=$('f-code').value.trim(),w=$('who');if(!/^\d{4}$/.test(c)){w.textContent='';w.className='who';return}const n=S.people[c];w.textContent=n?'👤 '+n:'الكود ده مش متسجل';w.className='who'+(n?'':' no')}
+function cell(t,cls){return el('td',{class:cls},t)}
+function groups(){
+  const m=new Map();
+  for(const r of allRows()){
+    if(!m.has(r.code))m.set(r.code,new Map());
+    const dm=m.get(r.code);
+    const e=dm.get(r.drink);
+    if(e){e.qty+=r.qty;e.rows.push(r)}
+    else dm.set(r.drink,{id:r.id,owner:r.owner,code:r.code,name:r.name,drink:r.drink,qty:r.qty,rows:[r]});
+  }
+  return [...m.values()].map(dm=>[...dm.values()]);
+}
+const ar=n=>n.toLocaleString('ar-EG');
+function renderTable(force){
+  if(S.editing&&!force){S.pending=true;return}
+  S.pending=false;
+  const gs=groups(),P=nameToPrice(),tbl=$('tbl');
+  const maxN=Math.max(1,...gs.map(g=>g.length));
+  const head=[['م','n'],['الكود'],['الاسم']];
+  for(let k=1;k<=maxN;k++)head.push([k===1?'المشروب':'المشروب '+ar(k)],[k===1?'العدد':'العدد '+ar(k)]);
+  if(isAdmin)head.push(['الإجمالي']);
+  const thead=el('thead',null,el('tr',null,head.map(h=>el('th',{class:h[1]||''},h[0]))));
+  let total=0;
+  const body=el('tbody');
+  gs.forEach((g,i)=>{
+    const ed=isAdmin?g.find(r=>r.id===S.editing):null;
+    const ci=ed?el('input',{value:ed.code,maxlength:4,inputmode:'numeric',style:'width:70px'}):null;
+    const tr=el('tr',null,cell(String(i+1),'n'),ci?el('td',null,ci):cell(g[0].code),cell(pname(g[0])));
+    let sum=0;
+    for(let k=0;k<maxN;k++){
+      const r=g[k];
+      if(!r){tr.append(el('td'),el('td'));continue}
+      const price=P[r.drink];sum+=(price||0)*r.qty;
+      if(ed&&ed.id===r.id){
+        const d=el('select',null,[...new Set([...Object.values(S.menu),r.drink])].map(m=>el('option',{value:m},m))),q=el('input',{type:'number',min:1,max:99,value:r.qty,style:'width:64px'});
+        d.value=r.drink;
+        tr.append(el('td',null,d),el('td',null,q,
+          el('button',{class:'sm',onclick:()=>{
+            const code=ci.value.trim(),qty=Math.round(Number(q.value));
+            if(!/^\d{4}$/.test(code)||!S.people[code]||!(qty>=1&&qty<=99)){toast('راجع الكود (لازم يكون متسجل) والعدد');return}
+            S.editing=null;editRow(r.owner,r.id,{code,drink:d.value,qty});r.rows.slice(1).forEach(x=>delRow(x.owner,x.id));
+          }},'حفظ'),
+          el('button',{class:'sm',onclick:()=>{S.editing=null;renderTable()}},'إلغاء')));
+        continue;
+      }
+      const qtd=el('td',{class:'num'},String(r.qty));
+      if(isAdmin){
+        qtd.append(el('button',{class:'sm',onclick:()=>{S.editing=r.id;renderTable(true)}},'تعديل'),delBtn(()=>r.rows.forEach(x=>delRow(x.owner,x.id))));
+      }
+      tr.append(cell(r.drink+(isAdmin&&price!=null?' ('+fmt(price)+')':'')),qtd);
+    }
+    total+=sum;
+    if(isAdmin)tr.append(cell(fmt(sum),'num'));
+    body.append(tr);
+  });
+  const cols=3+2*maxN+(isAdmin?1:0);
+  if(!gs.length)body.append(el('tr',null,el('td',{colspan:cols,class:'empty'},'لسه مفيش طلبات.')));
+  const kids=[thead,body];
+  if(isAdmin&&gs.length)kids.push(el('tfoot',null,el('tr',null,el('td',{colspan:cols-1},'الإجمالي'),el('td',{class:'num'},fmt(total)))));
+  tbl.replaceChildren(...kids);
+}
+function delBtn(act){let armed=false,t;const b=el('button',{class:'sm bad',onclick:()=>{if(!armed){armed=true;b.textContent='متأكد؟';t=setTimeout(()=>{armed=false;b.textContent='حذف'},3000)}else{clearTimeout(t);act()}}},'حذف');return b}
+function renderAdmin(){
+  if(!isAdmin)return;
+  const pb=$('people');
+  if(!(pb.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')){
+    const codes=Object.keys(S.people).sort();
+    pb.replaceChildren(...(codes.length?codes.map(c=>{
+      const inp=el('input',{value:S.people[c],maxlength:40,onchange:()=>{const v=inp.value.trim();if(!v){inp.value=S.people[c];return}run(()=>db.doc('people/'+c).set({name:v}))}});
+      return el('div',{class:'p-row'},el('strong',null,c),inp,delBtn(()=>run(()=>db.doc('people/'+c).delete())));
+    }):[el('div',{class:'empty'},'ضيف أول شخص من تحت.')]));
+  }
+  const box=$('menu');
+  if(box.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+  const ids=Object.keys(S.menu).sort((a,b)=>S.menu[a].localeCompare(S.menu[b],'ar'));
+  box.replaceChildren(...(ids.length?ids.map(id=>{
+    const inp=el('input',{type:'number',min:0,step:0.5,inputmode:'decimal',value:typeof S.prices[id]==='number'?S.prices[id]:'',placeholder:'السعر',onchange:()=>{
+      const v=inp.value.trim();
+      run(async()=>{v===''?await db.doc('prices/'+id).delete():await db.doc('prices/'+id).set({price:Math.max(0,Number(v))})});
+    }});
+    return el('div',{class:'menu-row'},el('strong',null,S.menu[id]),inp,delBtn(()=>run(async()=>{await db.doc('menu/'+id).delete();await db.doc('prices/'+id).delete()})));
+  }):[el('div',{class:'empty'},'ضيف أول مشروب من تحت.')]));
+  // summary
+  const P=nameToPrice(),agg={};
+  for(const r of allRows()){const a=agg[r.drink]||(agg[r.drink]={q:0});a.q+=r.qty}
+  let sum=0;const body=el('tbody');
+  for(const d of Object.keys(agg).sort((a,b)=>a.localeCompare(b,'ar'))){const p=P[d]||0,t=p*agg[d].q;sum+=t;body.append(el('tr',null,cell(d),cell(String(agg[d].q),'num'),cell(P[d]==null?'—':fmt(p),'num'),cell(fmt(t),'num')))}
+  if(!Object.keys(agg).length)body.append(el('tr',null,el('td',{colspan:4,class:'empty'},'مفيش طلبات.')));
+  $('sum').replaceChildren(el('thead',null,el('tr',null,['المشروب','العدد','السعر','الإجمالي'].map(h=>el('th',null,h)))),body,el('tfoot',null,el('tr',null,el('td',{colspan:3},'الإجمالي الكلي'),el('td',{class:'num'},fmt(sum)))));
+}
+function setAdmin(on){
+  isAdmin=on;$('role').textContent=on?'أدمن':'مستخدم';$('tabs').hidden=!on;$('lock').textContent=on?'🔓 خروج الأدمن':'🔒 دخول الأدمن';$('gate').hidden=true;
+  try{on?localStorage.setItem('adm','1'):localStorage.removeItem('adm')}catch(e){}
+  if(on&&!unsubPrices)unsubPrices=db.collection('prices').onSnapshot(s=>{S.prices={};s.docs.forEach(d=>{const p=d.data().price;if(typeof p==='number')S.prices[d.id]=p});render()},()=>{});
+  if(!on){if(unsubPrices){unsubPrices();unsubPrices=null}S.prices={};S.editing=null;setTab('orders')}
+  render();
+}
+function render(){renderForm();renderTable();renderAdmin()}
+function setTab(t){S.tab=t;$('v-orders').hidden=t!=='orders';$('v-admin').hidden=t!=='admin';$('t-orders').setAttribute('aria-selected',t==='orders');$('t-admin').setAttribute('aria-selected',t==='admin')}
+
+/* ---------- actions ---------- */
+$('lock').onclick=()=>{if(isAdmin)return setAdmin(false);$('gate').hidden=!$('gate').hidden;if(!$('gate').hidden)$('adm-pass').focus()};
+const tryPass=()=>{const e=$('adm-err');if($('adm-pass').value!==ADMIN_PASS){e.textContent='كلمة السر غلط.';return}
+  if(!editorOK){e.textContent='كلمة السر صح، لكن الحساب ده مش Editor في المشاركة. اطلب من صاحب الصفحة يدّيك صلاحية Editor.';return}
+  e.textContent='';$('adm-pass').value='';setAdmin(true)};
+$('adm-go').onclick=tryPass;$('adm-pass').addEventListener('keydown',e=>{if(e.key==='Enter')tryPass()});
+$('t-orders').onclick=()=>setTab('orders');$('t-admin').onclick=()=>setTab('admin');
+$('add').onclick=()=>{
+  const code=$('f-code').value.trim(),drink=$('f-drink').value,qty=Math.round(Number($('f-qty').value)),e=$('err');
+  if(!/^\d{4}$/.test(code))return void(e.textContent='الكود لازم يكون 4 أرقام بالظبط.');
+  if(!S.people[code])return void(e.textContent='الكود ده مش متسجل. اطلب من الأدمن يضيفه.');
+  if(!drink)return void(e.textContent='اختار المشروب.');
+  if(!(qty>=1&&qty<=99))return void(e.textContent='العدد من 1 لـ 99.');
+  e.textContent='';
+  addRow({id:rid(),code,drink,qty,ts:Date.now()}).then(()=>{toast('اتسجل الطلب ✓')});
+  $('f-code').value='';$('f-qty').value='1';updateWho();$('f-code').focus();
+};
+$('f-code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);updateWho()});
+$('p-code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,4)});
+$('p-add').onclick=()=>{
+  const c=$('p-code').value.trim(),n=$('p-name').value.trim(),e=$('p-err');
+  if(!/^\d{4}$/.test(c))return void(e.textContent='الكود لازم يكون 4 أرقام.');
+  if(!n)return void(e.textContent='اكتب الاسم.');
+  if(S.people[c])return void(e.textContent='الكود ده متسجل قبل كده.');
+  e.textContent='';run(()=>db.doc('people/'+c).set({name:n}));
+  $('p-code').value='';$('p-name').value='';$('p-code').focus();
+};
+$('m-add').onclick=()=>{
+  const n=$('m-name').value.trim(),p=$('m-price').value.trim(),e=$('m-err');
+  if(!n)return void(e.textContent='اكتب اسم المشروب.');
+  if(Object.values(S.menu).includes(n))return void(e.textContent='المشروب ده موجود قبل كده.');
+  if(p===''||!(Number(p)>=0))return void(e.textContent='اكتب السعر.');
+  e.textContent='';const id=db.collection('menu').doc().id;
+  run(async()=>{await db.doc('menu/'+id).set({name:n});await db.doc('prices/'+id).set({price:Number(p)})});
+  $('m-name').value='';$('m-price').value='';
+};
+{let armed=false,t;const b=$('clear');b.onclick=()=>{if(!armed){armed=true;b.textContent='متأكد؟ اضغط تاني للمسح';t=setTimeout(()=>{armed=false;b.textContent='مسح كل الطلبات'},3500)}else{clearTimeout(t);armed=false;b.textContent='مسح كل الطلبات';run(async()=>{for(const o of Object.keys(S.orders))await db.doc('orders/'+o).delete()}).then(()=>toast('اتمسحت الطلبات'))}}}
+
+/* ---------- boot ---------- */
+(async()=>{
+  db=await claude.use('db');
+  if(!db){$('status').textContent='الصفحة محتاجة تسجيل دخول عشان تفتح البيانات.';$('role').textContent='غير متصل';return}
+  const user=await claude.use('user');
+  editorOK=!!(await user?.canEdit());
+  uid=user?await user.id():null;
+  const cw=await user?.can('data.write');
+  canWrite=!!uid&&cw!==false;
+  $('role').textContent='مستخدم';
+  const timer=setTimeout(()=>{$('status').textContent='مش قادر أوصل للبيانات دلوقتي، ممكن تكون قديمة.'},10000);
+  const done=k=>s=>{if(!s.metadata.fromCache){S.got[k]=1;if(S.got.menu&&S.got.people&&S.got.orders){clearTimeout(timer);$('status').hidden=true}}};
+  const err=e=>{clearTimeout(timer);$('status').textContent='حصلت مشكلة في تحميل البيانات ('+(e.code||'')+')'};
+  db.collection('menu').onSnapshot(s=>{S.menu={};s.docs.forEach(d=>S.menu[d.id]=String(d.data().name||''));done('menu')(s);render()},err);
+  db.collection('people').onSnapshot(s=>{S.people={};s.docs.forEach(d=>S.people[d.id]=String(d.data().name||''));done('people')(s);render()},err);
+  db.collection('orders').onSnapshot(s=>{S.orders={};s.docs.forEach(d=>S.orders[d.id]=d.data().rows||[]);done('orders')(s);render()},err);
+  let saved=false;try{saved=localStorage.getItem('adm')==='1'}catch(e){}
+  if(saved&&editorOK)setAdmin(true);else render();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
