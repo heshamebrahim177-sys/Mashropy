@@ -255,7 +255,7 @@ function setTab(t){S.tab=t;$('v-orders').hidden=t!=='orders';$('v-admin').hidden
 
 /* ---------- actions ---------- */
 $('lock').onclick=()=>{if(isAdmin)return setAdmin(false);$('gate').hidden=!$('gate').hidden;if(!$('gate').hidden)$('adm-pass').focus()};
-const tryPass=()=>{const e=$('adm-err');if($('adm-pass').value!==ADMIN_PASS){e.textContent='كلمة السر غلط.';return}
+const tryPass=()=>{const e=$('adm-err');if($('adm-pass').value.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))!==ADMIN_PASS){e.textContent='كلمة السر غلط.';return}
   if(!editorOK){e.textContent='كلمة السر صح، لكن الحساب ده مش Editor في المشاركة. اطلب من صاحب الصفحة يدّيك صلاحية Editor.';return}
   e.textContent='';$('adm-pass').value='';setAdmin(true)};
 $('adm-go').onclick=tryPass;$('adm-pass').addEventListener('keydown',e=>{if(e.key==='Enter')tryPass()});
